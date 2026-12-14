@@ -104,4 +104,66 @@ ts_adults %>%
   geom_line(mapping = aes(x = Year, y = First90_mean * Second90_mean), color = "black")
   
 ```
+## Checking ART adherence
+
+```{r}
+experiment.path <- "/gpfs/scratch/citrod01/experiments/INSPIRE/INSPIRE_Disruptions_V2/Baseline-campaign_zmb_build-test_inspire_disruptions_adh___2026_05_01_17_08_09_284224/"
+
+testadh.results <- EMODAnalyzeR::read.simulation.results.bigpurple(
+  experiment_path   = experiment.path,
+  scenario_name     = "inspire_disruptions_adh",
+  summarize_columns = c(
+    "Population","Infected", "On_ART",
+    "Died", "Died_from_HIV",
+    "Newly.Infected","Diagnosed",
+    "Program_VMMC"
+  ),
+  stratify_columns  = c("Year", "Age", "Gender"),
+  min_age_inclusive = 0,
+  max_age_inclusive = 99
+)
+
+experiment.path <- "/gpfs/scratch/citrod01/experiments/INSPIRE/INSPIRE_Disruptions_V2/Baseline-campaign_zmb_build-inspire_disruptions_baseline___2026_03_31_17_10_07_037873/"
+
+baseline.results <- EMODAnalyzeR::read.simulation.results.bigpurple(
+  experiment_path   = experiment.path,
+  scenario_name     = "inspire_disruptions_baseline",
+  summarize_columns = c(
+    "Population","Infected", "On_ART",
+    "Died", "Died_from_HIV",
+    "Newly.Infected","Diagnosed",
+    "Program_VMMC"
+  ),
+  stratify_columns  = c("Year", "Age", "Gender"),
+  min_age_inclusive = 0,
+  max_age_inclusive = 99
+)
+
+scn_dat <- rbind(baseline.results, testadh.results)
+
+# Compute scaling for this scenario (separate from baseline)
+scn_scaling <- scn_dat %>%
+  filter(Year == ZMB_CENSUS_YEAR,
+         Age  >= 15, Age < 65) %>%
+  group_by(sim.ix) %>%
+  summarize(total.pop = sum(Population), .groups = "drop") %>%
+  mutate(pop_scaling_factor = ZMB_CENSUS_POP / total.pop)
+
+scn_dat <- scn_dat %>%
+  left_join(scn_scaling, by = "sim.ix")
+```
+
+```{r}
+scn_dat %>% 
+  mutate(Year = ceiling(Year) - 1) %>% 
+  filter(Year >= 2015) %>% 
+  group_by(Year, scenario_name, sim.id) %>% 
+  summarize(Died_from_HIV = sum(Died_from_HIV * pop_scaling_factor),
+            Newly.Infected = sum(Died_from_HIV * pop_scaling_factor)) %>% 
+  group_by(Year, scenario_name) %>% 
+  summarize(Died_from_HIV = mean(Died_from_HIV),
+            Newly.Infected = mean(Newly.Infected)) %>% 
+  ggplot() + 
+  geom_line(mapping = aes(x = Year, y = Newly.Infected, color = scenario_name))
+```
 

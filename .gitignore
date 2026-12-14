@@ -16,6 +16,7 @@ Analysis/Inspire_Disruptions_V2/baseline_scaled.rds
 Analysis/Inspire_Disruptions_V2/inspire_disruptions*
 Analysis/Inspire_Disruptions_V2/*.pdf
 Analysis/Inspire_Disruptions_V2/*.csv
+Analysis/Inspire_Disruptions_V3/
 
 daly/
 prelim/

@@ -8,9 +8,11 @@ The purpose of this notebook is to generate an updated version of the 2025 INSPI
 disruptions to HIV Services for AYA, evaluating the health impacts of different
 changes to HIV care for AYA between the ages of 15 and 25.
 
-This time we are using effects sizes drawn from the survey data collected by Gianna
+Version 2: This time we are using effects sizes drawn from the survey data collected by Gianna
 from our in-country study site partners in Zambia, compiled at the end of 2025.
 
+Version 3: At AB's request, use effect sizes drawn from survey data collected for all study
+site partners, not just the ones located in ZMB
 
 # Libraries, Constants, Helper Functions
 
@@ -32,11 +34,11 @@ ZMB_CENSUS_YEAR <- 2022
 ZMB_CENSUS_POP  <- 10868136 # ages 15-64
 
 # Paths
-base_experiment_root <- "/gpfs/scratch/citrod01/experiments/INSPIRE/INSPIRE_Disruptions_V2/"
-output_root          <- "/gpfs/data/bershteynlab/EMOD/citrod01/INSPIRE_ZMB_Projects/Analysis/Inspire_Disruptions_V2/" #"/gpfs/data/bershteynlab/EMOD/citrod01/ZMB_calib_202206/Analysis/Inspire_Disruptions_V2/"
+base_experiment_root <- "/gpfs/scratch/citrod01/experiments/INSPIRE/INSPIRE_Disruptions_V3/"
+output_root          <- "/gpfs/data/bershteynlab/EMOD/citrod01/INSPIRE_ZMB_Projects/Analysis/Inspire_Disruptions_V3/"
 
 # CSV listing scenarios and campaigns
-scenario_csv_path <- file.path("/gpfs/data/bershteynlab/EMOD/citrod01/INSPIRE_ZMB_Projects/scenarios_inspire_disruptions_v2.csv")
+scenario_csv_path <- file.path("/gpfs/data/bershteynlab/EMOD/citrod01/INSPIRE_ZMB_Projects/scenarios_inspire_disruptions_v3.csv")
 
 ```
 
@@ -391,9 +393,8 @@ scenario_map
 Need to compute/load baseline first
 ```{r}
 
-baseline_experiment.path <-scenario_map[scenario_map$scenario_name == "inspire_disruptions_baseline",]$experiment_path
+baseline_experiment.path <-scenario_map[scenario_map$scenario_name == "inspire_disruptions_v3_baseline",]$experiment_path
 #"/gpfs/scratch/citrod01/experiments/INSPIRE/Baseline-campaign_zmb_build-inspire_disruptions_baseline___2025_06_21_10_03_45_836283/"
-
 
 baseline.results <- EMODAnalyzeR::read.simulation.results.bigpurple(
   experiment_path   = baseline_experiment.path,
@@ -424,7 +425,7 @@ baseline.results <- baseline.results %>%
   left_join(baseline.pop.scaling, by = "sim.ix")
 
 # Save baseline as an RDS to re-use for comparison with other scenarios
-baseline_rds_path <- "/gpfs/data/bershteynlab/EMOD/citrod01/ZMB_calib_202206/Analysis/Inspire_Disruptions_V2/baseline_scaled.rds"
+baseline_rds_path <- paste0(output_root, "baseline_scaled.rds")
 dir.create(dirname(baseline_rds_path), showWarnings = FALSE, recursive = TRUE)
 write_rds(baseline.results, baseline_rds_path)
 ```
@@ -433,7 +434,7 @@ write_rds(baseline.results, baseline_rds_path)
 #----------------------------------------------------------
 # Load baseline with pop_scaling_factor already attached
 #----------------------------------------------------------
-baseline_rds_path <- "/gpfs/data/bershteynlab/EMOD/citrod01/ZMB_calib_202206/Analysis/Inspire_Disruptions_V2/baseline_scaled.rds"
+baseline_rds_path <- baseline_rds_path <- paste0(output_root, "baseline_scaled.rds")
 baseline.results <- read_rds(baseline_rds_path)
 
 # Make sure the scenario_name is consistent across all analysis
@@ -463,10 +464,9 @@ baseline.results <- baseline.results %>%
 #    - Save per-scenario comparison tables
 #----------------------------------------------------------
 
-scenario_map <- scenario_map %>% 
-  filter(!scenario_name %in% c("inspire_disruptions_sa_attrition_lb", "inspire_disruptions_sa_attrition_ub"))
+#scenario_map$scenario_name %in% c("inspire_disruptions_v3_sa_all_lb", "inspire_disruptions_v3_sa_all_ub", "inspire_disruptions_v3_sa_artdrop_reengage_lb", "inspire_disruptions_v3_sa_artdrop_reengage_ub", "inspire_disruptions_v3_sa_attrition_lb")
 
-for (i in c(14,18,19)){#seq_len(nrow(scenario_map))) {
+for (i in seq(1,nrow(scenario_map))) {
   scn  <- scenario_map$scenario_name[i]
   path <- scenario_map$experiment_path[i]
 
